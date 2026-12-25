@@ -77,6 +77,10 @@ return {
       "MunifTanjim/nui.nvim",
       "Kaiser-Yang/blink-cmp-avante",
       {
+        "ColinKennedy/mega.cmdparse",
+        dependencies = { "ColinKennedy/mega.logging" },
+      },
+      {
         -- Make sure to set this up properly if you have lazy=true
         'MeanderingProgrammer/render-markdown.nvim',
         opts = {
@@ -99,43 +103,62 @@ return {
   },
   {
     "nvim-treesitter/nvim-treesitter",
-    config = function(_, _)
-      local treesitter = require("nvim-treesitter.configs")
-      treesitter.setup({
-        ensure_installed = {
-          "comment",
-          "css",
-          "c_sharp",
-          "dockerfile",
-          "go",
-          "graphql",
-          "html",
-          "http",
-          "javascript",
-          "jq",
-          "json",
-          "lua",
-          "make",
-          "markdown",
-          "markdown_inline",
-          "prisma",
-          "python",
-          "regex",
-          "ruby",
-          "rust",
-          "scss",
-          "sql",
-          "terraform",
-          "tsx",
-          "typescript",
-          "vim",
-          "vimdoc",
-          "yaml",
-          "cue",
-        },
-        highlight = { enable = true },
+    branch = "main",
+    lazy = false,
+    build = ':TSUpdate',
+    config = function()
+      local treesitter = require('nvim-treesitter')
+      treesitter.install({
+        "comment",
+        "css",
+        "c_sharp",
+        "dockerfile",
+        "go",
+        "graphql",
+        "html",
+        "http",
+        "javascript",
+        "jq",
+        "json",
+        "lua",
+        "make",
+        "markdown",
+        "markdown_inline",
+        "prisma",
+        "python",
+        "regex",
+        "ruby",
+        "rust",
+        "scss",
+        "sql",
+        "terraform",
+        "tsx",
+        "typescript",
+        "vim",
+        "vimdoc",
+        "yaml",
+        "cue",
       })
-    end
+
+      vim.api.nvim_create_autocmd("FileType", {
+        group = vim.api.nvim_create_augroup("tree-sitter-enable", { clear = true }),
+        callback = function(args)
+          local lang = vim.treesitter.language.get_lang(args.match)
+          if not lang or not vim.treesitter.language.add(lang) then return end
+
+          if vim.treesitter.query.get(lang, "highlights") then vim.treesitter.start(args.buf) end
+
+          if vim.treesitter.query.get(lang, "indents") then
+            vim.opt_local.indentexpr = 'v:lua.require("nvim-treesitter").indentexpr()'
+          end
+
+          if vim.treesitter.query.get(lang, "folds") then
+            vim.opt_local.foldmethod = "expr"
+            vim.opt_local.foldexpr = "v:lua.vim.treesitter.foldexpr()"
+          end
+        end,
+    })
+  end,
   },
   { 
     "folke/snacks.nvim",
